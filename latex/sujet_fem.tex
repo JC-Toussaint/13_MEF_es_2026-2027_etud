@@ -1,0 +1,489 @@
+\documentclass[a4paper, 12pt]{article}
+\usepackage{a4wide}
+\usepackage {amsmath}
+\usepackage{amssymb}
+\usepackage {graphicx}
+\usepackage[utf8]{inputenc} 
+\usepackage[francais]{babel}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{extramarks}
+\usepackage{chngpage}
+\usepackage{soul}
+\usepackage{algorithmicx} 
+\usepackage{algpseudocode} 
+\usepackage{multicol}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{graphicx,float,wrapfig}
+\usepackage{ifthen}
+\usepackage{listings}
+\usepackage{courier}
+\usepackage{esint}
+\usepackage{bbm}
+\usepackage{graphics}
+\usepackage{graphicx}
+\usepackage{subfig}
+\usepackage{epsfig}
+\usepackage{pgf,tikz}
+\usetikzlibrary{arrows}
+\usepackage{braket}
+\usepackage{MnSymbol,wasysym}
+\usepackage{marvosym}
+\usepackage{dsfont}
+\usepackage{stmaryrd}
+\usepackage{wrapfig}
+\usepackage{enumitem}
+
+\lhead{} 
+\chead{} 
+\rhead{\bfseries Méthodes Numériques -- Électrostatique} 
+\lfoot{J.C. Toussaint - Q. Rafhay}
+%\cfoot{J.C. Toussaint} 
+%\rfoot{\thepage}
+
+% This is the color used for MATLAB comments below
+\definecolor{MyDarkGreen}{rgb}{0.0,0.4,0.0}
+
+% For faster processing, load Matlab syntax for listings
+\lstloadlanguages{Matlab}%
+\lstset{language=Matlab,                        % Use MATLAB
+        frame=single,                           % Single frame around code
+        basicstyle=\small\ttfamily,             % Use small true type font
+        keywordstyle=[1]\color{Blue}\bf,        % MATLAB functions bold and blue
+        keywordstyle=[2]\color{Purple},         % MATLAB function arguments purple
+        keywordstyle=[3]\color{Blue}\underbar,  % User functions underlined and blue
+        identifierstyle=,                       % Nothing special about identifiers
+                                                % Comments small dark green courier
+        commentstyle=\usefont{T1}{pcr}{m}{sl}\color{MyDarkGreen}\small,
+        stringstyle=\color{Purple},             % Strings are purple
+        showstringspaces=false,                 % Don't put marks in string spaces
+        tabsize=5,                              % 5 spaces per tab
+        %
+        %%% Put standard MATLAB functions not included in the default
+        %%% language here
+        morekeywords={xlim,ylim,var,alpha,factorial,poissrnd,normpdf,normcdf},
+        %
+        %%% Put MATLAB function parameters here
+        morekeywords=[2]{on, off, interp},
+        %
+        %%% Put user defined functions here
+        morekeywords=[3]{FindESS, homework_example},
+        %
+        morecomment=[l][\color{Blue}]{...},     % Line continuation (...) like blue comment
+        numbers=left,                           % Line numbers on left
+        firstnumber=1,                          % Line numbers start with line 1
+        numberstyle=\tiny\color{Blue},          % Line numbers are blue
+        stepnumber=5                            % Line numbers go in steps of 5
+        }
+
+% Includes a MATLAB script.
+% The first parameter is the label, which also is the name of the script
+%   without the .m.
+% The second parameter is the optional caption.
+\newcommand{\matlabscript}[2]
+  {\begin{itemize}\item[]\lstinputlisting[caption=#2,label=#1]{#1.m}\end{itemize}}
+
+%\newcommand{\grad}[1]{\gv{\nabla} #1} % for gradient
+\let\divsymb=\div % rename builtin command \div to \divsymb
+%\renewcommand{\div}[1]{\gv{\nabla} \cdot #1} % for divergence
+
+%\newcommand{\grad}[1]{\mathbf{\mathrm{grad}} #1} % for gradient
+\newcommand{\grad}{\mathbf{grad\; } } % for gradient
+\renewcommand{\div}{\mathrm{div\;}} % for divergence
+
+\newcommand{\curl}[1]{\gv{\nabla} \times #1} % for curl
+\let\baraccent=\= % rename builtin command \= to \baraccent
+
+\pagestyle{fancy}
+
+\usepackage{pgf,tikz}
+\usepackage{mathrsfs}
+\usetikzlibrary{arrows}
+
+
+% bloc de code a recopier
+\newcommand{\blocarecopier}{%
+\begin{figure}[!h]
+\centering
+\includegraphics[scale=0.5]{BLOC_A_RECOPIER.png}
+\end{figure}}
+
+\begin{document}
+
+\bibliographystyle{alpha}
+
+\title{Électrostatique par éléments finis\\[1ex]
+\large Application aux charges d'interface dans une capacité MOS}
+\date{\vspace{-10ex}}
+
+\maketitle
+
+\fbox{\parbox{\textwidth}{
+{\bf Un exercice par feuille, afin de faciliter la correction.}\\
+Copier l’embryon de projet développé sous MatLab, se trouvant sur chamilo
+{\bf MEF\_ES}, dans votre répertoire de travail.\\
+
+Noter que le sous-répertoire {\bf src} contient les fonctions Matlab à compléter.
+
+Le sous-répertoire {\bf pcode} contient une version fonctionnelle mais non lisible de ce projet.
+Les fonctions Matlab sont en version compilée et portent le suffixe {\bf .p}
+
+Si vous n’arrivez pas à développer une fonction Matlab, copier sa version compilée .p dans votre répertoire {\bf src} pour continuer le développement du projet. {\bf Elle est appelée en priorité par Matlab}. Supprimez-la ensuite de votre répertoire {\bf src} pour tester votre propre fonction.
+}}
+
+%======================================================================
+\section{ÉLECTROSTATIQUE PAR ÉLÉMENTS FINIS}
+%======================================================================
+
+On veut résoudre un problème d’électrostatique dans un domaine bidimensionnel $\Omega$ constitué de deux
+matériaux diélectriques de permittivités différentes. L'équation aux dérivées partielles à résoudre est :
+\begin{equation}
+\div {\bf D} = \rho \qquad \text{avec} \qquad {\bf D} = -\varepsilon \, \grad V
+\label{eq:es}
+\end{equation}
+
+Les notations suivantes sont utilisées :
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+$V$ & potentiel électrique (V) \\ \hline
+$\varepsilon=\varepsilon_0\,\varepsilon_r$ & permittivité ($\varepsilon_0 = 8{,}854\cdot 10^{-12}$ F.m$^{-1}$) \\ \hline
+$\rho$ & densité volumique de charges (C.m$^{-3}$) \\ \hline
+$\sigma$ & densité surfacique de charges (C.m$^{-2}$) \\ \hline
+${\bf E} = -\grad V$ & champ électrique (V.m$^{-1}$) \\ \hline
+${\bf D}$ & induction électrique (C.m$^{-2}$) \\ \hline
+\end{tabular}
+\end{center}
+
+La géométrie et le maillage sont donnés figure~\ref{fig:geom}. Le domaine est le carré unité. La région 1
+($0<x<0.5$) a une permittivité relative $\varepsilon_r(1)=5$, la région 2 ($0.5<x<1$) une permittivité relative
+$\varepsilon_r(2)=10$. $\partial D_{ext}$ désigne la frontière extérieure du domaine et $\partial D_{int}$
+l'interface entre les deux milieux, qui peut porter une densité surfacique de charges $\sigma$.
+
+On impose des conditions aux limites de Neumann sur les bords horizontaux (${\bf D}\cdot{\bf n}=0$) et des conditions
+aux limites de Dirichlet sur les bords verticaux ($V=300$ V à gauche et $V=600$ V à droite).
+
+\begin{figure}[!h]
+\centering
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[scale=4]
+\fill[gray!30] (0.5,0) rectangle (1,1);
+\draw[thick] (0,0) rectangle (1,1);
+\draw[very thick, blue] (0.5,0) -- (0.5,1);
+\node at (0.25,0.35) {$\varepsilon_r(1)=5$};
+\node at (0.75,0.35) {$\varepsilon_r(2)=10$};
+\node[blue] at (0.5,0.75) [fill=white, inner sep=1pt] {$\partial D_{int}:\sigma$};
+\node[left] at (0,0.5) {300 V};
+\node[right] at (1,0.5) {600 V};
+\node[above] at (0.5,1) {${\bf D}\cdot{\bf n}=0$};
+\node[below] at (0.5,0) {${\bf D}\cdot{\bf n}=0$};
+\node[below left] at (0,0) {\small(0,0)};
+\node[below right] at (1,0) {\small(1,0)};
+\node[above left] at (0,1) {\small(0,1)};
+\node[above right] at (1,1) {\small(1,1)};
+\end{tikzpicture}
+\end{minipage}
+\hfill
+\begin{minipage}{0.55\textwidth}
+\centering
+\includegraphics[width=\textwidth]{mesh.png}
+\end{minipage}
+\caption{Géométrie, conditions aux limites et maillage {\tt electrostatique.pro} (triangles P1 numérotés
+en noir, éléments linéiques en vert : région 3 = bords horizontaux, région 4 = interface).}
+\label{fig:geom}
+\end{figure}
+
+\subsection{Partie mathématique}
+
+\begin{enumerate}
+
+\item Écrire la formulation faible 3D de l'équation \eqref{eq:es} par la méthode de Galerkin, en notant
+$\beta_i$ les fonctions tests et en faisant apparaître une intégrale de surface. On notera
+$D_n = {\bf D}\cdot{\bf n} = -\varepsilon\,\grad V \cdot {\bf n}$ la composante normale sortante de l'induction.
+Particularisez-la pour le 2D en précisant les hypothèses.
+
+\item On découpe $\Omega$ en deux sous-domaines $\Omega_1$ et $\Omega_2$ séparés par l'interface $\partial D_{int}$,
+de normale ${\bf n}_{12}$ orientée de 1 vers 2. On rappelle la relation de passage
+$({\bf D}_2 - {\bf D}_1)\cdot {\bf n}_{12} = \sigma$.
+En écrivant la formulation faible sur chaque sous-domaine puis en les sommant, montrer que l'interface fait
+apparaître le terme $\displaystyle\int_{\partial D_{int}} \sigma\,\beta_i \,\mathrm{d}\Gamma$ au second membre.
+
+\item Montrer que la forme discrétisée de la formulation faible sur un maillage éléments finis à NE éléments
+(fonctions de forme P1 de Lagrange $\alpha_i^e$) s'écrit :
+\begin{equation}
+\sum_{e \in vol}\; \sum_{j \in e} \left( \int_e \varepsilon\, \nabla \alpha_i^e \cdot \nabla \alpha_j^e \,\mathrm{d}^3r \right) V_j
+= \sum_{e \in vol} \int_e \rho\, \alpha_i^e \,\mathrm{d}^3r
++ \sum_{e \in surf} \oint_e \alpha_i^e \left( -D_n + \sigma \right) \mathrm{d}S
+\label{eq:disc}
+\end{equation}
+Identifier les matrices et vecteurs élémentaires, et expliquer comment s'effectue leur assemblage.
+
+\item La technique la plus simple pour appliquer les conditions de Dirichlet pour tout n\oe ud $i$ du bord
+consiste à remplacer l'équation générée par la forme faible par $V_i = V_d$, potentiel de dirichlet.
+Quelle est la conséquence sur le choix de la méthode de résolution du système linéaire ?
+
+\item Établir la solution analytique $V(x)$ du problème de la figure~\ref{fig:geom} lorsque $\rho=0$, puis
+lorsque $\rho=0$ et $\sigma\neq0$. Pourquoi la solution ne dépend-elle pas de $y$ ?
+\end{enumerate}
+
+\subsection{Partie programmation et tests}
+
+\subsubsection{Lecture des paramètres}
+
+Le fichier « .pro » contient, pour chaque région, une ligne de 4 paramètres physiques lus dans l'ordre par
+{\tt lecture\_probleme.m} :
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+{\tt eps=fem.equ.eps(nrg);} & permittivité relative $\varepsilon_r$ \\ \hline
+{\tt rho=fem.equ.rho(nrg);} & charge volumique $\rho$ (C.m$^{-3}$) \\ \hline
+{\tt Dn=fem.equ.Dn(nrg);} & induction normale $D_n$ (C.m$^{-2}$) \\ \hline
+{\tt sigma=fem.equ.sigma(nrg);} & charge surfacique $\sigma$ (C.m$^{-2}$) \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{enumerate}[resume]
+\item Pour chacun de ces paramètres, préciser pour quel type de région (surfacique ou linéique) sa valeur est pertinente.
+
+\item Compléter la fonction {\tt lecture\_probleme.m} pour lire ces paramètres région par région.
+Recopier sur votre copie les blocs de code ajoutés, compris entre les deux tags :
+\blocarecopier
+\end{enumerate}
+
+\subsubsection{Forme faible}
+
+\begin{enumerate}[resume]
+\item Implémenter la formulation faible discrète \eqref{eq:disc} en complétant la fonction {\tt integrales.m}
+(matrice élémentaire AE et vecteur élémentaire BE, pour les éléments surfaciques et linéiques).
+Recopier sur votre copie les blocs de code ajoutés, en précisant clairement les types d’intégrales que vous traitez :
+\blocarecopier
+
+\item Compléter le fichier {\tt electrostatique.pro} : propriétés physiques (dans un premier temps $\rho=0$ et
+$\sigma=0$) et conditions aux limites de Dirichlet. Quelle condition aux limites est imposée sur les bords
+horizontaux si l'on affecte des paramètres nuls à la région 3 ?
+\end{enumerate}
+
+\subsubsection{Post-traitement}
+
+La fonction {\tt pick.m} calcule l'inconnue et son gradient en un point quelconque du domaine ; la fonction
+{\tt profil.m} l'appelle en chaque point d'un segment.
+
+\begin{enumerate}[resume]
+\item À partir des polynômes de Lagrange définis sur un élément réel, écrire l'algorithme de principe
+permettant de calculer l'inconnue et son gradient en un point quelconque du domaine d'étude.
+
+\item Lancer {\tt MEF\_main.m} avec {\tt electrostatique.pro}. Représenter les isovaleurs de $V$.
+Tracer le potentiel et les deux composantes de son gradient le long du segment $(0,\,0.5)$--$(1,\,0.5)$.
+Comparer avec la solution analytique.
+
+\item Que se passe-t-il à l'interface entre les deux matériaux ? La continuité de la composante normale
+de l'induction électrique ${\bf D}=\varepsilon{\bf E}$ est-elle respectée ?
+
+\item On impose maintenant une densité de charge non nulle à l'interface ($\sigma = 2000\,\varepsilon_0$ C.m$^{-2}$).
+Que se passe-t-il à l'interface ? À quoi est égal le saut de la composante normale de ${\bf D}$ ?
+Comparer avec la solution analytique.
+\end{enumerate}
+
+\newpage
+%======================================================================
+\section{APPLICATION : CHARGES D'INTERFACE DANS UNE CAPACITÉ MOS}
+%======================================================================
+
+\subsection{Contexte - A LIRE - PAS DE QUESTIONS}
+
+L'accumulation de charges à l'interface entre deux matériaux a été l'un des principaux obstacles au
+développement du transistor à effet de champ. En 1947, Bardeen montra que les {\it états de surface} du
+semiconducteur piégeaient les charges induites par la grille et écrantaient son champ, ce qui faisait échouer
+les premiers essais de transistor à effet de champ. Dans les premiers MOSFET (années 1960), l'interface
+Si/SiO$_2$ portait encore une forte densité de charges fixes $Q_f$ (et d'ions Na$^+$ mobiles dans l'oxyde), de
+l'ordre de $10^{12}$ cm$^{-2}$. Il a fallu une dizaine d'années de progrès technologiques (oxydation thermique
+propre, recuits sous hydrogène, orientation (100) du silicium) pour la ramener vers $10^{10}$ cm$^{-2}$.
+
+On étudie ici une capacité MOS (Métal / Oxyde / Semiconducteur), brique de base du transistor MOS, vue en
+coupe (figure~\ref{fig:mos}) :
+\begin{itemize}
+\item une grille métallique en $x=0$, portée au potentiel $V_G$ ;
+\item un oxyde SiO$_2$ d'épaisseur $t_{ox}$ (région 1), sans charge d'espace ;
+\item l'interface Si/SiO$_2$ en $x=t_{ox}$ (région 4), portant la densité surfacique de charges $\sigma = q\,N_f$ ;
+\item du silicium de type p, dopé $N_a$, {\bf déserté} sur une largeur $W$ (région 2). Dans l'approximation de
+désertion, sa densité de charge est uniforme : $\rho = -q N_a$ ;
+\item au-delà de $x = t_{ox}+W$, le silicium est neutre. On y prend la référence de potentiel $V=0$.
+\end{itemize}
+Les bords $y=0$ et $y=H$ (région 3) portent une condition de Neumann homogène : le dispositif est supposé infini
+selon $y$. On néglige la différence des travaux de sortie métal/semiconducteur.
+
+\begin{figure}[!h]
+\centering
+\begin{tikzpicture}[scale=1.1]
+\fill[gray!60] (-0.4,0) rectangle (0,3);
+\fill[yellow!40] (0,0) rectangle (2,3);
+\fill[red!20] (2,0) rectangle (8,3);
+\draw[thick] (0,0) rectangle (8,3);
+\draw[very thick, blue] (2,0) -- (2,3);
+\node[rotate=90] at (-0.2,1.5) {\small grille};
+\node at (1,1.9) {SiO$_2$};
+\node at (1,1.3) {\small $\varepsilon_r = 3.9$};
+\node at (1,0.7) {\small $\rho=0$};
+\node at (5,1.9) {Si(p) déserté};
+\node at (5,1.3) {\small $\varepsilon_r = 11.7$};
+\node at (5,0.7) {\small $\rho=-qN_a$};
+\node[blue, fill=white, inner sep=1pt] at (2,2.6) {\small $\sigma=qN_f$};
+\node[left] at (-0.4,1.5) {$V=V_G$};
+\node[right] at (8,1.5) {$V=0$};
+\node[above] at (4,3) {$\partial_n V = 0$};
+\node[below] at (4,0) {$\partial_n V = 0$};
+\draw[<->] (0,-0.6) -- (2,-0.6) node[midway, below] {$t_{ox}$};
+\draw[<->] (2,-0.6) -- (8,-0.6) node[midway, below] {$W$};
+\node[below] at (0,-1.1) {\small $x=0$};
+\node[below] at (8,-1.1) {\small $x=t_{ox}+W$};
+\end{tikzpicture}
+\caption{Capacité MOS en approximation de désertion (échelle non respectée).}
+\label{fig:mos}
+\end{figure}
+
+Les paramètres, réalistes pour un MOS des années 1960--70, sont rassemblés ci-dessous
+($q = 1{,}602\cdot10^{-19}$ C, $kT/q = 25{,}85$ mV à 300 K) :
+\begin{center}
+\begin{tabular}{|l|l|l|}
+\hline
+épaisseur d'oxyde & $t_{ox}$ & 100 nm \\ \hline
+permittivités relatives & $\varepsilon_{ox}$, $\varepsilon_{si}$ & 3,9 et 11,7 \\ \hline
+dopage du silicium & $N_a$ & $10^{16}$ cm$^{-3}$ \\ \hline
+concentration intrinsèque & $n_i$ & $10^{10}$ cm$^{-3}$ \\ \hline
+densité de charges d'interface & $N_f$ & $10^{12}$ cm$^{-2}$ (oxydes des années 60) \\ \hline
+\end{tabular}
+\end{center}
+
+On rappelle les grandeurs classiques du MOS au seuil d'inversion forte, en l'absence de charges d'interface :
+\[
+\phi_F = \frac{kT}{q}\ln\frac{N_a}{n_i}, \qquad
+W_{max} = \sqrt{\frac{4\,\varepsilon_{si}\,\phi_F}{q N_a}}, \qquad
+C_{ox} = \frac{\varepsilon_{ox}}{t_{ox}}, \qquad
+V_T = 2\phi_F + \frac{q N_a W_{max}}{C_{ox}}
+\]
+Au seuil, le potentiel de surface vaut $\psi_s = V(t_{ox}) = 2\phi_F$ et le champ électrique s'annule à
+la limite de la zone désertée, en $x = t_{ox}+W_{max}$.
+
+\subsection{Questions préliminaires}
+
+\begin{enumerate}[resume]
+\item Calculer numériquement $\phi_F$, $W_{max}$, $C_{ox}$ et $V_T$. Attention aux unités : le code travaille
+en unités SI (m, m$^{-3}$, C.m$^{-2}$).
+
+\item Convertir $N_f = 10^{12}$ cm$^{-2}$ en densité surfacique de charges $\sigma$ (C.m$^{-2}$).
+
+\item En appliquant le théorème de Gauss (ou la relation de passage de la question 2), montrer que la présence
+de la charge $\sigma$ à l'interface modifie le champ dans l'oxyde, mais pas dans le silicium, à condition de
+décaler la tension de grille de :
+\[
+\Delta V_T = -\frac{\sigma}{C_{ox}}
+\]
+Calculer $\Delta V_T$. Quel est le signe du décalage pour des charges positives ?
+\end{enumerate}
+
+\subsection{Utilisation de {\tt gen\_MOS.m}}
+
+Le maillage du carré unité n'est pas adapté à la capacité MOS. La fonction {\tt gen\_MOS.m}, fournie, génère
+un fichier « .pro » au même format que {\tt electrostatique.pro} : maillage rectangulaire découpé en triangles,
+régions 1 à 4 de la figure~\ref{fig:mos}, propriétés physiques et conditions de Dirichlet.
+
+\begin{lstlisting}[numbers=none, basicstyle=\footnotesize\ttfamily]
+gen_MOS(nom, VG, sigma, tox, W, eps_ox, eps_si, rho_si)
+gen_MOS(nom, VG, sigma, tox, W, eps_ox, eps_si, rho_si, nx_ox, nx_si, ny)
+\end{lstlisting}
+
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+{\tt nom} & nom du fichier « .pro » créé \\ \hline
+{\tt VG} & potentiel de grille (V), imposé en $x=0$ \\ \hline
+{\tt sigma} & densité surfacique de charges d'interface (C.m$^{-2}$) \\ \hline
+{\tt tox}, {\tt W} & épaisseurs de l'oxyde et de la zone désertée (m) \\ \hline
+{\tt eps\_ox}, {\tt eps\_si} & permittivités relatives \\ \hline
+{\tt rho\_si} & densité volumique de charges dans le silicium (C.m$^{-3}$) \\ \hline
+{\tt nx\_ox}, {\tt nx\_si}, {\tt ny} & (optionnels) nombres d'éléments dans l'oxyde, \\
+& dans le silicium et selon $y$ (10, 20 et 4 par défaut) \\ \hline
+\end{tabular}
+\end{center}
+
+La hauteur du domaine est fixée à $H = (t_{ox}+W)/2$ et le potentiel est nul en $x = t_{ox}+W$.
+Exemple d'utilisation, de la génération du maillage au tracé d'un profil :
+\begin{lstlisting}
+q = 1.602176634e-19;
+tox = 100e-9;  W = 304e-9;  L = tox + W;
+gen_MOS('MOS_test.pro', 2.12, 0, tox, W, 3.9, 11.7, -q*1e22);
+[fem, err] = lecture_probleme('MOS_test.pro');
+fem = solution(fem);
+affichage_solution(fem);
+profil(fem, 200, 0, L/4, L, L/4);         % profil selon x, a y = H/2
+[V, dVdx, dVdy, err] = pick(fem, tox, L/4) % potentiel de surface
+\end{lstlisting}
+On peut aussi sélectionner le fichier généré dans la liste proposée par {\tt MEF\_main.m}.
+
+\begin{enumerate}[resume]
+\item Ouvrir le fichier {\tt MOS\_test.pro} généré. Identifier les lignes correspondant aux quatre régions
+et aux conditions de Dirichlet. Quelle région porte la charge d'interface, et à travers quel type d'élément
+est-elle prise en compte dans {\tt integrales.m} ?
+\end{enumerate}
+
+\subsection{Simulation 1 : capacité MOS idéale au seuil}
+
+On génère le cas de référence, sans charge d'interface, avec $V_G = V_T$ et $W = W_{max}$ calculés à la question
+précédente.
+
+\begin{enumerate}[resume]
+\item Écrire l'appel de {\tt gen\_MOS} correspondant, lancer la simulation et tracer $V(x)$ et
+$E_x(x) = -\partial V/\partial x$ le long d'une droite $y=$ constante. Reproduire l'allure des courbes sur votre
+copie en indiquant les valeurs remarquables.
+
+\item Relever le potentiel de surface $\psi_s = V(t_{ox})$. Le comparer à $2\phi_F$.
+
+\item Justifier l'allure du champ électrique dans chaque région : pourquoi est-il constant dans l'oxyde et
+affine dans le silicium ? Pourquoi le profil obtenu par {\tt profil.m} est-il constant par morceaux ?
+Comment améliorer l'estimation du champ ?
+
+\item Relever le champ électrique dans l'oxyde, $E_{ox}$, et dans le silicium juste après l'interface,
+$E_{si}(t_{ox}^+)$. Vérifier la relation $\varepsilon_{ox}E_{ox} = \varepsilon_{si}E_{si}(t_{ox}^+) = qN_aW_{max}$.
+
+\item Que vaut le champ électrique au voisinage de $x = t_{ox}+W_{max}$ ? En quoi ce résultat valide-t-il le
+choix des conditions aux limites et de la largeur $W_{max}$ ?
+\end{enumerate}
+
+\subsection{Simulation 2 : effet des charges d'interface}
+
+On ajoute à l'interface la densité de charges $\sigma = qN_f$, avec $N_f = 10^{12}$ cm$^{-2}$.
+
+\begin{enumerate}[resume]
+\item {\bf À tension de grille inchangée} ($V_G = V_T$) : relancer la simulation et superposer les profils
+$V(x)$ et $E_x(x)$ à ceux de la simulation 1.
+\begin{enumerate}
+\item Relever le nouveau potentiel de surface $\psi_s$. De combien a-t-il varié ?
+\item Mesurer le saut de la composante normale de ${\bf D}$ à l'interface et le comparer à $\sigma$.
+\item Que vaut maintenant le champ en $x = t_{ox}+W_{max}$ ? L'hypothèse d'une zone désertée de largeur
+$W_{max}$ reste-t-elle cohérente ? Que se passerait-il physiquement dans le silicium
+(pensez aux électrons, porteurs minoritaires du silicium de type p) ?
+\end{enumerate}
+
+\item {\bf Recherche de la nouvelle tension de seuil} : chercher, par essais successifs (ou par dichotomie), la
+tension de grille $V_G'$ qui redonne dans le silicium exactement le même profil que dans la simulation 1
+($\psi_s = 2\phi_F$ et champ nul en $x = t_{ox}+W_{max}$).
+\begin{enumerate}
+\item Comparer $V_G' - V_T$ au décalage théorique $\Delta V_T$ de la question préliminaire.
+\item Comparer les champs dans l'oxyde avec et sans charges d'interface. Le champ obtenu reste-t-il inférieur au
+champ de claquage du SiO$_2$ (environ 10 MV/cm) ?
+\item Le transistor MOS à canal n construit sur cette structure est-il passant ou bloqué à $V_G = 0$ ?
+Pourquoi ces charges d'interface ont-elles posé problème lors du développement du transistor MOS ?
+\end{enumerate}
+
+\item Reprendre la recherche de $V_G'$ avec une densité de charges moderne, $N_f = 10^{10}$ cm$^{-2}$. Commenter.
+Comment évolue $\Delta V_T$ lorsque l'épaisseur d'oxyde diminue ?
+
+\item Citer au moins deux limites du modèle utilisé : charge d'interface fixe, porteurs libres, différence
+des travaux de sortie\dots{} Comment faudrait-il modifier la formulation faible pour représenter des états
+d'interface dont la charge dépend du potentiel de surface, $\sigma = \sigma(V)$ ?
+\end{enumerate}
+
+\end{document}

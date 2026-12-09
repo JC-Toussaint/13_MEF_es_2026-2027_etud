@@ -1,0 +1,395 @@
+\documentclass[a4paper, 10pt]{article}
+\usepackage{a4wide}
+\usepackage {amsmath}
+\usepackage{amssymb}
+\usepackage {graphicx}
+\usepackage[utf8]{inputenc} 
+\usepackage[francais]{babel}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{extramarks}
+\usepackage{chngpage}
+\usepackage{soul}
+\usepackage{algorithmicx} 
+\usepackage{algpseudocode} 
+\usepackage{multicol}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{graphicx,float,wrapfig}
+\usepackage{ifthen}
+\usepackage{listings}
+\usepackage{courier}
+\usepackage{esint}
+\usepackage{bbm}
+\usepackage{graphics}
+\usepackage{graphicx}
+\usepackage{subfig}
+\usepackage{epsfig}
+\usepackage{pgf,tikz}
+\usetikzlibrary{arrows}
+\usepackage{braket}
+\usepackage{MnSymbol,wasysym}
+\usepackage{marvosym}
+\usepackage{dsfont}
+ \usepackage{stmaryrd}
+\usepackage{enumitem}
+\usepackage{soul}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{graphicx,float,wrapfig}
+\usepackage{ifthen}
+\usepackage{listings}
+\usepackage{courier}
+\usepackage{color}
+\usepackage{xcolor}
+\usepackage{esint}
+
+%\pagestyle{fancy}
+
+\definecolor{MyGreen}{rgb}{0.,0.35,0.}
+
+    %%configuration de listings
+    \lstset{
+    language=c++,
+   xleftmargin=-20pt, 
+   xrightmargin=-20pt, 
+   frame=single,                           % Single frame around code
+    basicstyle=\ttfamily\small, %
+    identifierstyle=\color{black}, %
+    keywordstyle=\color{blue}, %
+    stringstyle=\color{black!60}, %
+    commentstyle=\color{MyGreen!100}, %
+    columns=fixed, %
+    tabsize=8, %
+    extendedchars=true, %
+    showspaces=false, %
+    showstringspaces=false, %
+    numbers=left, %
+    numberstyle=\tiny, %
+    breaklines=true, %
+    breakautoindent=true, %
+    captionpos=t
+    }
+
+% The first parameter is the label, which also is the name of the script
+% The second parameter is the optional caption.
+\newcommand{\insertlisting}[2]
+  {\begin{itemize}\item[]\lstinputlisting[caption=#2,label=#1]{#1}\end{itemize}}
+
+%\pagestyle{fancy}
+
+\begin{document}
+
+\title{Formulation éléments finis pour l’électrostatique}
+
+\author{Jean-Christophe Toussaint\\
+%  Phelma\\
+% \texttt{jean-christophe.toussaint@phelma.grenoble-inp.fr}
+ }
+\date{\today}
+ 
+\maketitle
+
+\section{Equation locale et conditions aux limites}
+
+Les champs électrique ${\bf{E}}$ et de déplacement ${\bf{D}}$ au sein d'un milieu diélectrique sont gouvernés
+par les équations de Maxwell dans la limite stationnaire :
+\begin{align}
+\text{div}\left( \mathbf{D} \right) &= \rho, \label{eq:divD} \\
+\text{rot}\left( \mathbf{E} \right) &= \mathbf{0}. \label{eq:rotE}
+\end{align}
+avec ${\bf{D}} = \epsilon_0 {\bf{E}}  + {\bf{P}}$ où ${\bf{P}}$ est la polarisation diélectrique
+qui est le nombre de dipôles électriques par unité de volume.
+
+Dans l'approximation des milieux diélectriques linéaires, la polarisation diélectrique est proportionnelle
+au champ électrique locale et suit une loi de la forme : ${\bf{P}} = \epsilon_0 \chi {\bf{E}}$ dans
+la limite des faibles champs. L'expression du champ de déplacement se simplifie en ${\bf{D}} = \epsilon_0 (1+\chi) {\bf{E}}$
+et permet de définir la permittivité relative $\epsilon_r = 1+ \chi$ et la permittivité absolue $\epsilon = \epsilon_0 \epsilon_r$.
+Ces deux dernières grandeurs sont généralement des tenseurs d'ordre 2 pour un matériau diélectrique linéaire anisotrope. Cependant, elles se réduisent à des scalaires dans le cas d'un matériau linéaire isotrope.
+
+L'équation \eqref{eq:rotE} permet d'introduire le potentiel électrique $V$ tel que $\mathbf{E} =  - \nabla V$ et de récrire l'équation
+\eqref{eq:divD} sous la forme : 
+\begin{equation}
+\text{div}\left( {\bf{D}} \right) = \rho \quad  \Leftrightarrow \quad \text{div}\left( { - \epsilon \;\nabla V} \right) = \rho
+\label{poisson}
+\end{equation}
+dans l'hypothèse de milieux diélectriques linéaires.
+
+Les conditions aux limites sont 
+\begin{itemize}
+\renewcommand\labelitemi{\textbullet}
+\item soit de Dirichlet :
+\begin{equation}
+V=V^s
+\end{equation}
+Le potentiel $V^s$ est imposé en certains points, souvent localisés sur la frontière du domaine de calcul.
+\item   soit de Neuman  :
+\begin{equation}
+{\bf{D}} \cdot {\bf{n}} =  - \epsilon \;\left( {\nabla V} \right) \cdot {\bf{n}} = D_n^s
+\end{equation}
+ Le flux $D_n^s$ est imposé en surface. Cette condition est mise en oeuvre lorsqu'on veut imposer un champ électrique
+ idéalement loin du matériau diélectrique.
+\item Une condition de passage supplémentaire peut  apparaître à l'interface entre deux milieux diélectriques. Elle est liée à la discontinuité de $D_n$ en présence de charges électriques libres. 
+Pour préciser cette dernière condition, on considère deux milieux diélectriques en contact avec
+une densité de charge $\sigma^s$ localisée à l'interface. L'interface (Fig. ~\ref{twodom}) est vue
+comme deux surfaces en contact.  
+
+
+\begin{figure}[h!]
+\begin{center}$
+\begin{array}{c}
+\includegraphics[scale=1, width=6cm]{twodomains.pdf} 
+%\includegraphics[scale=1, width=6cm]{mesh_quad.pdf} 
+\end{array}$
+\end{center}
+\label{twodom} 
+\caption{deux milieux diélectriques en contact, légèrement disjoints pour mettre en évidence les
+deux surfaces formant l'interface. }
+\end{figure}
+
+En se reportant à la figure ~\ref{interf},  on remarque que l'orientation de la surface latérale $S$ gauche (resp. droite) du volume de contrôle $V_c$  est opposée à celle de chaque domaine.
+L'intégration de l'équation de Poisson $\eqref{poisson}$ sur un volume de controle centré sur l'interface
+ donne en fonction des normales des domaines :
+ \begin{equation}
+\int\limits_{V_c} {{d^3}r\;\;}  {div\;{\bf{D}}}  =\left ( -\bf{D_1} \cdot \bf{n_{12}}-\bf{D_2} \cdot \bf{n_{21}} \right ) \; S =   \sigma^s  \; S
+\end{equation}
+après avoir fait tendre  l'épaisseur du volume de contrôle vers zéro.
+
+D'où on obtient la condition de passage pour la composante normale de $\bf{D}$.
+ \begin{equation}
+ \bf{D_1} \cdot \bf{n_{12}}+\bf{D_2} \cdot \bf{n_{21}} =  - \sigma^s 
+\label{eqinterf}
+\end{equation}
+
+\begin{figure}[ht]
+\begin{center}$
+\begin{array}{c}
+\includegraphics[scale=1, width=6cm]{interface.pdf} 
+%\includegraphics[scale=1, width=6cm]{mesh_quad.pdf} 
+\end{array}$
+\end{center}
+\label{interf} 
+\caption{La surface latérale gauche (resp. droite) du volume de controle (en gris) est orientée selon $-n_{12}$
+(resp.  $-n_{21}$). }
+\end{figure}
+
+\end{itemize} 
+
+\section{forme faible :}
+
+On projette l'équation \eqref{poisson} sur des fonctions tests $\omega \in H_1$, espace
+fonctionnel dans lequel $\omega$ et ses dérivées au sens des distributions, sont
+de carré sommable. La formulation faible (ou forme faible) s’écrit :
+
+\begin{equation}
+\int\limits_D {{d^3}r\;{\omega}\;} \left( {\text{div}\;{\bf{D}}} \right) = \rho\quad  \Leftrightarrow \quad \int\limits_D {{d^3}r\;{\omega}\;} \text{div}\left( { - \epsilon \;\nabla V} \right) = \rho
+\end{equation}
+
+Pour faire apparaître les conditions aux limites, une intégration par partie est nécessaire en utilisant l’identité de Green :
+
+\begin{equation}
+\int\limits_D {{d^3}r\;\epsilon \;\nabla {\omega} \cdot \nabla V\;}  + \oiint\limits_{\partial D} 
+ {dS\;} {\omega}\;{\bf{D}} \cdot {\bf{n}} = \int\limits_D {{d^3}r\; {\omega}\; \rho \;}
+\end{equation}
+
+En tenant compte des conditions aux limites de flux imposées en surface (sur $\partial D$), la forme faible devient :
+\begin{equation}
+\int\limits_D {{d^3}r\; \epsilon \;\nabla {\omega} \cdot \nabla V\;}  =  - \oiint\limits_{\partial D} 
+ {dS\;} {\omega}\;D_n^s + \int\limits_D {{d^3}r\; {\omega}\; \rho \;}
+\label{weak}
+\end{equation}
+
+\section{formulation éléments finis:}
+
+En 3D, on discrétise le domaine de calcul $D$ en éléments finis de volume (tétraèdres ou hexaèdres) et sa trace $\partial D$ en éléments finis de surface (triangles ou quadrangles). Le maillage 
+doit être conforme : i) il est formé d'éléments finis jointifs sans recouvrement entre éléments,
+ii) deux éléments jointifs partagent les mêmes noeuds. 
+
+La fonction test $\omega$ est construite par interpolation sur le maillage éléments finis :
+
+$\omega\left( {\bf{r}} \right) = \sum\limits_{i\in e} {{\alpha _i^e}\left( {\bf{r}} \right)\;{\omega_i}} $,
+où la somme est restreinte sur la liste des noeuds de l'élément e dans lequel est localisé {\bf{r}}.
+
+L’inconnue V est elle-aussi approximée par son interpolée  :
+$V\left( {\bf{r}} \right) = \sum\limits_{j\in e} {{\alpha _j^e}\left( {\bf{r}} \right)\;{V_j}} $.
+
+En utilisant la propriété d'additivité des intégrales et les approximations précédentes,  l'équation $\eqref{weak}$ devient :
+
+\begin{equation}
+\sum\limits_{e / {vol}}{} \sum\limits_{(i,j) \in e}  \omega_i \left( {\int\limits_e {{d^3}r\;\epsilon \;\nabla {\alpha_i^e} \cdot \nabla {\alpha _j^e}} } \right)\,{V_j}\; =  - \sum\limits_{e / {surf}}{}  \sum\limits_{i \in e}  \omega_i  \iint\limits_{e}  {dS\;} {\alpha _i^e}\;D_n^s
+ + \sum\limits_{e / {vol}}{}  \sum\limits_{i \in e}  \omega_i  \int\limits_{e}  {{d^3}r\;} {\alpha _i^e}\;\rho
+\label{dsc_weak1}
+\end{equation}
+et reste valide pour tout choix du N-uplet $(\omega_1, \omega_2, \ldots, \omega_N) \in \mathbb{R}^N$.
+
+En choisissant d'abord  $(\omega_1=1,\; \omega_2=0, \; \ldots, \; \omega_N=0)$ puis toutes les rotations d'indices, 
+l'équation précédente génère un système de $N$ équations linéaires:
+
+\begin{equation}
+\sum\limits_{e/{vol}}{\hfill\atop
+\hfill} {\left( {\int\limits_e {{d^3}r\;\epsilon \;\nabla \alpha _i^e \cdot \nabla \alpha _j^e} } \right)} \,{V_j}\; =  - \sum\limits_{e/{surf}}{\hfill\atop
+\hfill}^{} {} \iint\limits_{e} 
+ {dS\;} \alpha _i^e\;D_n^s + \sum\limits_{e/{vol}} \int\limits_e {{d^3}r\; {\alpha _i^e}\; \rho \;}
+\end{equation}
+
+où $i \in [1, N]$.
+
+Dans le cas d'une interface entre deux régions diélectriques, la forme faible précédente suppose qu'elle  est formée d'une double-couche d'éléments alors qu'en pratique, elle n'est maillé que par une simple couche. 
+Pour lever ce paradoxe apparent, il suffit de tenir compte de la relation $\eqref{eqinterf}$, ce qui revient à ajouter la densité de charges de surface $\sigma^s$  à $D_n^s$ dans la formulation $\eqref{dsc_weak1}$. \\
+
+La forme faible la plus générale s'écrit finalement :
+\begin{equation}
+\sum\limits_{e/vol}^{} {} \sum\limits_{j \in e} {\left( {\int\limits_e {{d^3}r\;\epsilon \;\nabla \alpha _i^e \cdot \nabla \alpha _j^e} } \right)} \,{V_j}\; =  - \sum\limits_{e/surf}^{} {} \oiint\limits_e 
+ {dS\;} \alpha _i^e\;(D_n^s+\sigma^s) +  \sum\limits_{e/{vol}} \int\limits_e {{d^3}r\; {\alpha _i^e}\; \rho \;}
+ \label{dsc_weak}
+\end{equation}
+ en imposant toujours $D_n^s=0$ au niveau des interfaces pour rester cohérent avec la physique. \\
+ 
+ \section{Matrice et vecteur élémentaires}
+ 
+La matrice élémentaire $A_{ij}^e = \int\limits_e {{d^3}r\;\epsilon \;\nabla \alpha _i^e \cdot \nabla \alpha _j^e} $ est  aussi rencontrée dans d'autres domaines de la physique où intervient une équation laplacienne. En mécanique de la déformation, on l'appelle matrice de raideur.
+Bien que sa taille soit $\text{N} \times \text{N}$, elle ne couple en fait que les NBN nœuds  $\left( {i,j} \right)$ appartenant au même élément $e$. C'est donc une matrice extrêmement creuse.
+ Pour stocker ses éléments de manière compacte, on utilise la
+table de connectivité qui donne la liste des NBN noeuds constituant l'élément de volume e. 
+La matrice $A_{ij}^e$ se transforme alors en une matrice dense $A_{ie\, je}^e$ où  $\left( {ie,je} \right) \in \text{NBN}^2$.
+De même, l’intégrale  $B_i^e =  - \sum\limits_{e/surf}^{}  \iint\limits_e {dS\;} \alpha _i^e\;(D_n^s+\sigma^s) + \sum\limits_{e/{vol}} \int\limits_e {{d^3}r\; {\alpha _i^e}\; \rho \;}$ définit un vecteur élémentaire de dimension N, qui ne comporte que NBN termes non nuls. On la récrit
+sous une forme compacte $B_{ie}^e$ où $ie \in \text{NBN}$. Notons qu'ici NBN correspond au nombre de noeuds de l'élément de surface.
+
+L'assemblage est l'opération qui consiste à ajouter les contributions venant des matrices (resp. vecteurs) élémentaires dans une matrice (resp. vecteur) globale. On obtient alors une matrice $A$ de taille 
+$\text{N} \times \text{N}$ et un vecteur associé au second membre $B$ de dimension N.
+
+Pour chaque élément e, la table de connectivité donne la liste des NBN nœuds le constituant.\\
+
+\section{Conditions aux limites de Dirichlet :}
+
+Dans la formulation éléments finis proposée ici, les conditions aux limites de Neumann apparaissent de manière naturelle en imposant la composante
+normale du champ de déplacement sur le bord : $D_n=D_n ^s = \epsilon E_n ^s$.
+Par contre, les conditions de Dirichlet qui consistent à imposer le potentiel, s'appliquent de manière nodale
+et n'apparaissent qu'après discrétisation du domaine de calcul.
+
+Dans la suite, on suppose que $V$ est imposé sur un ensemble de noeuds dits de dirichlet dont leur numéro est stocké
+de manière unique dans une liste $l_d$. 
+On forme un vecteur $V_d$ vide de dimension $N$ dans lequel on insère les valeurs de dirichlet.
+Autrement dit,  $V_d(i)$ fixé pour $i \in l_d$ sinon $V_d(i)=0$.
+
+\subsection{Stratégie de descente pour la méthode du gradient}
+
+Les méthodes itératives cherchent à minimiser de manière monotone, la pseudo-énergie $E(V)=\frac{1}{2} V^t A V - V^t b$.
+On rappelle que sa variation s'écrit : 
+\begin{equation}
+\delta E(V)=E(V+\delta V)-E(V) = - \delta V^t \; r(V) + \frac{1}{2} \delta V^t \; A \; \delta V
+\label{var}
+\end{equation}
+où $r(V)=b-A\; V$ est le résidu.
+
+La méthode du gradient choisit, à chaque itération $k$, la direction de descente $p_k=r_k$ qui coïncide avec la plus grande pente.
+Pour tenir compte des conditions de dirichlet, on modifie légèrement la procédure vue en cours,
+en imposant que les directions de descente $p$ ne peuvent modifier les valeurs
+de la solution aux noeuds de dirichlet. Il suffit simplement  d’imposer  : $p(i)=0$ pour $i \in l_d$.
+
+\begin{figure}
+ \centering
+\includegraphics[scale=0.35]{ellipse_dir.png}
+\caption{Exemple de minimisation d'une pseudo-énergie avec $V_1=V_1^d$ imposé}
+\label{Mindir}
+\end{figure}
+
+\begin{enumerate} 
+\item  La figure \ref{Mindir} illustre la minimisation d'une énergie $E(V)$ dans $\mathbb{R}^2$
+où $V_1$ est fixé à une valeur de dirichlet $V_1^d$. La minisation s'effectue le long
+de la droite rouge.
+\end{enumerate} 
+
+\subsection{Algorithme du gradient avec conditions de dirichlet }
+
+L'algorithme ci-après est une version adaptée de la méthode du gradient vue en cours,
+dans laquelle est appliquée la stratégie de descente expliquée précédemment.
+Pour éviter que le processus ne s'arrête jamais dans le cas où $b$ est nul, on effectue
+un changement de variable en écrivant  le vecteur inconnu V sous la forme de $V=x+V_d$. 
+Ce qui revient à résoudre $A\; x = b-A\; V_d$.
+Noter que le symbole $\rhd$ désigne le début d'un commentaire.
+
+\begin{algorithmic}[1]
+   \begin{multicols}{2}
+\Function{GRADIENT}{$A, b, V_d, l_d$}
+  \State $b \gets b-A \; V_d$ \Comment{changement \; $V  \rightarrow x$ \quad \hphantom{.}}
+  \For {$i \in l_d$} \State $b[i] \gets 0$
+  \EndFor 
+
+  \State $k \gets 0$
+  \State $x_0 \gets 0$
+  \State $r_0 \gets b-A\; x_0$ \Comment{$r_0(i \in l_d) \equiv 0$ \quad \hphantom{.}}
+  
+  \While{$\lVert  r_k \rVert > tol  \; \lVert  b \rVert$}
+      \State $r_k \gets b-A\; x_k$
+      \For {$i \in l_d$}  \State $r_k[i] \gets 0$
+      \EndFor 
+      
+      \State $p_k \gets r_k$ \Comment{$p_k(i \in l_d) \equiv 0$ \quad \hphantom{.}}
+      \State $\alpha_k \gets \frac{p_k^t \; r_k}{p_k^t \; A \; p_k}$
+      \State $x_{k+1} \gets x_k + \alpha_k \; p_k$  \Comment{$x_{k+1}(i \in l_d) \equiv 0$}
+      
+      \State $k \gets k+1$    
+
+      
+   \EndWhile
+   \State $x_k \gets x_k+V_d$       \Comment{la solution est relevée par la valeur du potientiel aux noeuds de dirichlet}
+                
+\EndFunction
+\end{multicols}
+\end{algorithmic}
+
+
+\begin{enumerate} [resume]
+
+ \item Analyser l'algorithme et identifier les lignes critiques qui assurent que
+  les composantes de $x_k$ correspondant aux noeuds de dirichlet restent  nulles à chaque itération.
+  
+ \item Proposer une implémentation de l'algorithme du gradient sous {\tt Matlab} pour calculer le potentiel. 
+ On rappelle que l'instruction $x(ld)=0$ met à zéro toutes les composantes du vecteur ligne $x$ dont les indices sont stockés dans la liste $l_d$. Elle met en oeuvre la technique du 'slicing' comme en {\tt Python}.
+
+\item On désire remplacer cet algorithme par celui du gradient conjugué tenant compte des conditions de Dirichlet.
+Ecrire l'algorithme et implémenter-le.
+ 
+\end{enumerate} 
+
+
+
+%\section{Exercice }
+%
+%
+%\begin{enumerate}
+%
+%\item Dans l'hypothèse où $A$ est une matrice symétrique définie positive, montrer que 
+%ces propriétés restent inchangées pour la matrice projetée $A_p$.
+%
+%\item Mettre en oeuvre la technique de substitution à base de matrices de projection,
+%pour traiter les conditions de dirichlet, pour l'équation de l'électrocinétique.
+%Préciser les modifications à apporter  au code éléments finis
+%fourni initialement.
+%
+%\item Vérifier que la solution reste inchangée.
+%
+%\item Remplacer la méthode de résolution directe par la méthode du gradient, 
+%du gradient conjugué voire par sa variante avec un précontionneur diagonal. Utiliser
+%soit les routines vues en cours soit celles intégrées dans Matlab.
+%Vérifier la cohérence des résultats en utilisant un solveur direct.
+%
+%%\item Générer une matrice $A$ aléatoire symétrique de taille N $\times$ N, définie positive et
+%%un vecteur $B$ aléatoire de dimension N.  Imposer en certains noeuds la valeur de l'inconnue.
+%%Proposer deux implémentations mettant en oeuvre les deux techniques sus-citées pour
+%%traiter les conditions de Dirichlet.
+%%
+%%{\it Indication : pour rendre une matrice définie positive, il suffit que, pour chaque ligne, le terme diagonal soit supérieur à la somme des valeurs absolues des termes non diagonaux }.
+%
+%%\item Montrer que le solveur gradient conjugué est bien adapté à ce type de système. 
+%%Vérifier la cohérence des résultats en utilisant un solveur direct.
+%
+%%\item Reprendre le projet électrocinétique traité précédemment et appliquer-lui,
+%%l'algorithme de substitution. Mettre en oeuvre un solveur de type gradient conjugué.
+%%Comparer les résultats obtenus.
+%
+%\end{enumerate} 
+
+\end{document}
+
